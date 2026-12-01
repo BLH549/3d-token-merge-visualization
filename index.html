@@ -3,103 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Native Token 位置预测</title>
-  <link rel="stylesheet" href="./style.css?v=6b0daf4b395d">
+  <meta name="theme-color" content="#112321">
+  <title>KL-ToMA 推理可视化</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./inference.css?v=3fa59755367b">
   <script type="importmap">
-  {"imports":{
-    "three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
-    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
-  }}
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}
   </script>
 </head>
-<body data-view="native">
-  <header>
-    <div><strong class="merge-only">3D Token Merge</strong><strong class="native-only">Native Token 位置预测</strong><span class="subhead">Hunyuan3D 2.1 几何生成</span></div>
-    <div class="files">
-      <label class="file merge-only">导入轨迹 JSON <input id="trajectory-file" type="file" accept=".json,application/json"></label>
-      <label class="file merge-only">导入 Mesh GLB <input id="mesh-file" type="file" accept=".glb,model/gltf-binary"></label>
-      <button id="screenshot">保存截图</button>
-    </div>
+<body>
+  <header class="top">
+    <div><p class="eyebrow">Hunyuan3D 2.1</p><h1>KL-ToMA 推理可视化</h1></div>
+    <a id="native-link" hidden href="./native.html">Native 位置演示 ↗</a>
   </header>
-  <section class="intro">
-    <h1>去噪中的 Token 空间轨迹</h1>
-    <p class="merge-only">沿时间步观察位置预测，再把 Morton 序列映射回三维点云，查看排序邻域和实际合并组。</p>
-    <p class="native-only" id="position-intro">位置头读取 Native DiT 每一步估计的干净 latent，输出 4,096 个 token 的三维坐标。</p>
-    <small class="native-only demo-note">仅作原理演示。</small>
-  </section>
   <main>
-    <section class="panel viewer-panel">
-      <div class="panel-title">
-        <div><strong id="case-title">加载轨迹</strong></div>
-        <span id="method-label"></span>
+    <aside class="panel settings" aria-label="回放设置">
+      <figure id="input" hidden><img alt="当前推理的输入图"><figcaption id="case-name"></figcaption></figure>
+      <label>推理档位<select id="preset"></select></label>
+      <label>DiT 层<select id="layer"></select></label>
+      <label>显示坐标<select id="positions">
+        <option value="plan">分组所用的预测</option>
+        <option value="current">当前步的预测</option>
+      </select></label>
+      <label>点层<select id="points">
+        <option value="all">全部（含删除标记）</option>
+        <option value="kept">当前保留行</option>
+        <option value="deleted">永久删除行</option>
+      </select></label>
+      <label class="check"><input id="mesh" type="checkbox" checked> 显示最终网格</label>
+      <div class="jump"><button id="jump-delete">跳到删行</button><button id="jump-merge">跳到首次合并</button></div>
+      <form id="token-search">
+        <label>原始 token ID<input id="token-id" type="number" min="0" step="1" required></label>
+        <button>查看</button>
+      </form>
+    </aside>
+    <section class="main-view" aria-label="推理回放">
+      <div class="metrics" aria-live="polite">
+        <div><span>DiT 输入行</span><strong id="input-rows">–</strong></div>
+        <div><span>永久删去</span><strong id="deleted-rows">–</strong></div>
+        <div><span>本层计算行</span><strong id="layer-rows">–</strong></div>
+        <div><span>最终 VAE 输入行</span><strong id="vae-rows">–</strong></div>
       </div>
-      <div class="controls timeline">
-        <div class="control-row">
-          <button id="play">▶ 播放</button>
-          <button id="reset">↺ 重置视角</button>
-          <label id="case-picker" hidden>样例 <select id="case-select"></select></label>
-          <label id="point-set-picker" hidden>点集 <select id="point-set-select">
-            <option value="all">全部点</option>
-            <option value="representatives">代表点</option>
-          </select></label>
-          <label>去噪步 <select id="step-select"></select></label>
-          <label class="merge-only">Layer <select id="layer-select"></select></label>
-          <label class="merge-only">坐标 <select id="position-source">
-            <option value="used">合并时使用的位置</option>
-            <option value="current">当前步的预测位置</option>
-          </select></label>
-          <label class="merge-only">着色 <select id="color-mode">
-            <option value="morton">Morton 排名</option>
-            <option value="group">实际合并组</option>
-          </select></label>
-          <label><input type="checkbox" id="show-mesh" checked disabled> 最终网格（半透明）</label>
-        </div>
-        <input type="range" id="step-slider" min="0" max="49" value="0" aria-label="去噪步时间轴">
-      </div>
-      <div id="scene"></div>
-      <div id="order-panel" class="order-panel" hidden>
-        <div class="order-heading"><strong>Morton 序列</strong><span id="order-source"></span></div>
-        <canvas id="order-strip" role="img" aria-label="Morton 排序渐变"></canvas>
-        <div class="order-ends"><span>首位</span><span>末位</span></div>
-        <p id="order-selection"></p>
-      </div>
-      <div class="controls">
-        <div class="control-row wrap">
-          <label class="merge-only"><input type="checkbox" id="show-tokens" checked> 原始 token</label>
-          <label class="merge-only"><input type="checkbox" id="show-reps"> 代表 token</label>
-          <label class="merge-only"><input type="checkbox" id="show-lines" checked> 选中组合并连线</label>
-          <label class="merge-only"><input type="checkbox" id="only-group"> 仅显示选中组</label>
-          <label><input type="checkbox" id="auto-rotate"> 自动旋转</label>
-          <label>点大小 <input type="range" id="point-size" min="1" max="10" value="4"></label>
+      <div id="scene" class="scene">
+        <div class="scene-top"><span id="phase">正在载入轨迹</span><button id="reset">重置视角</button></div>
+        <div class="legend">
+          <span><i class="deleted"></i>永久删除</span>
+          <span><i class="kept"></i>独立计算</span>
+          <span><i class="morton"></i>合并组 · Morton 顺序</span>
+          <span><i class="anchor"></i>选中组的锚点</span>
         </div>
       </div>
+      <div class="timeline panel">
+        <div class="timeline-label"><label for="step">去噪步 <strong id="step-value">–</strong></label><span>步和层均从 0 开始</span></div>
+        <div class="timeline-controls"><button id="play" aria-label="播放或暂停">播放</button><button id="prev" aria-label="上一步">‹</button>
+          <input id="step" type="range" min="0" max="49" value="0">
+          <button id="next" aria-label="下一步">›</button></div>
+        <div id="track" aria-label="各步的执行状态"></div>
+      </div>
+      <p id="status" class="status" role="status">正在读取推理轨迹…</p>
     </section>
-    <aside class="panel detail-panel">
-      <figure id="input-figure" class="input-figure" hidden>
-        <figcaption>输入图像</figcaption>
-        <img id="input-image" width="1024" height="1024" alt="用于生成此样例的输入图像">
-      </figure>
-      <div class="panel-title"><strong>当前帧</strong></div>
-      <div class="metrics">
-        <div><small>去噪 Step</small><strong id="stat-step">—</strong></div>
-        <div class="merge-only"><small>DiT Layer</small><strong id="stat-layer">—</strong></div>
-        <div><small id="stat-n-label">预测 Token 数</small><strong id="stat-n">—</strong></div>
-        <div class="merge-only"><small>合并后 K</small><strong id="stat-k">—</strong></div>
-      </div>
-      <div class="info-section merge-only"><h3>当前分组</h3><p id="plan-info" class="muted">导入记录后查看</p></div>
-      <div class="info-section" id="representative-details" hidden>
-        <p class="muted">沿 Morton 顺序每 16 个点选 8 个代表。两种视图共用当前步的 Native 坐标和最终网格。</p>
-        <button id="export-representatives" disabled>导出代表点 CSV</button>
-      </div>
-      <div class="info-section"><h3>选中的 token</h3><p id="selection-info" class="muted">点击三维点查看 token。</p></div>
-      <div class="info-section merge-only"><h3>解释与限制</h3>
-        <p id="position-note" class="note">“合并时使用的位置”可能来自更早的 step，而不是当前去噪步。</p>
-        <p class="note">Soft 合并按最大展开权重显示主归属。最终网格提供空间参照，生成 token 缺少逐点真值。</p>
-      </div>
-      <div id="status" role="status">加载中…</div>
+    <aside class="panel inspector" aria-label="合并组检查器">
+      <h2>合并组检查器</h2>
+      <p id="group-note"></p>
+      <fieldset id="group-controls">
+        <label>组排序<select id="sort"><option value="spread">按跨度降序</option><option value="order">Morton 顺序</option></select></label>
+        <label>Morton 组<select id="group"></select></label>
+        <div class="inline">
+          <label>输出槽<select id="slot"></select></label>
+          <label>CFG 分支<select id="branch"></select></label>
+        </div>
+        <label class="check"><input id="isolate" type="checkbox"> 仅显示选中组</label>
+      </fieldset>
+      <div id="group-detail"></div>
+      <div id="token-detail" aria-live="polite"></div>
     </aside>
   </main>
-  <footer>拖动旋转 · 滚轮缩放 · 点击点云查看 token<span class="merge-only"> · 点击色带查看排序邻域</span></footer>
-  <script type="module" src="./app.js?v=11ca88d8d472"></script>
+  <footer>真实推理离线回放 · 空间跨度按预测坐标计算，可用于排查跨部件合并。</footer>
+  <script type="module" src="./inference.js?v=b0e23b449815"></script>
 </body>
 </html>

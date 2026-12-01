@@ -1,0 +1,17 @@
+{
+  "name": "持弓少女",
+  "presets": [
+    {
+      "id": "quality",
+      "folder": "./inference/quality",
+      "mesh": "./inference/quality/mesh.glb"
+    },
+    {
+      "id": "speed",
+      "folder": "./inference/speed",
+      "mesh": "./inference/speed/mesh.glb"
+    }
+  ],
+  "native": true,
+  "image": "./inference/input.png"
+}
