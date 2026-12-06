@@ -146,7 +146,10 @@ function resetCamera() {
   copyCamera(first, views[1]);
 }
 
-function showScores(sample) {
+function showPairDetails(sample, demo) {
+  byId("native-title").textContent = demo ? "内置示例" : "原版 DiT";
+  byId("ours-title").textContent = demo ? "同一示例" : "加速 DiT";
+  for (const description of document.querySelectorAll(".method")) description.hidden = demo;
   const nativeScore = byId("native-score");
   const oursScore = byId("ours-score");
   nativeScore.hidden = !sample;
@@ -156,7 +159,7 @@ function showScores(sample) {
   oursScore.textContent = `GT F1@0.01 ${sample.ours_f1.toFixed(3)} · DiT 加速 ${sample.dit_speedup.toFixed(2)}×`;
 }
 
-async function loadPair(requests, label, sample = null) {
+async function loadPair(requests, label, sample = null, demo = false) {
   const version = ++loadVersion;
   const status = byId("status");
   status.textContent = `正在读取${label}…`;
@@ -181,10 +184,35 @@ async function loadPair(requests, label, sample = null) {
   }
   home.azimuth = sample?.azimuth ?? 31;
   home.elevation = sample?.elevation ?? 22;
-  showScores(sample);
+  showPairDetails(sample, demo);
   byId("reset").disabled = false;
   resetCamera();
-  status.textContent = sample ? `${label} · seed ${sample.seed}` : "已载入本地网格";
+  status.textContent = sample ? `${label} · seed ${sample.seed}`
+    : demo ? "内置示例为手工构造的网格，用于查看法线着色。" : "已载入本地网格";
+}
+
+function loadDemo() {
+  const plate = new THREE.Shape();
+  plate.moveTo(-1.0, -.56);
+  plate.lineTo(.66, -.56);
+  plate.quadraticCurveTo(1.0, -.56, 1.0, -.22);
+  plate.lineTo(1.0, .20);
+  plate.quadraticCurveTo(1.0, .54, .66, .54);
+  plate.lineTo(-.56, .54);
+  plate.lineTo(-1.0, .10);
+  plate.closePath();
+  for (const [x, y, radius] of [[.36, -.01, .28], [-.52, -.16, .13]]) {
+    const hole = new THREE.Path();
+    hole.absarc(x, y, radius, 0, 2 * Math.PI, true);
+    plate.holes.push(hole);
+  }
+  const geometry = new THREE.ExtrudeGeometry(plate, {
+    depth: .32, bevelSize: .045, bevelThickness: .045, bevelSegments: 3, curveSegments: 32,
+  }).center();
+  const requests = [geometry, geometry.clone()].map(mesh => Promise.resolve({
+    scene: new THREE.Mesh(mesh, materials[mode]),
+  }));
+  return loadPair(requests, "内置示例", null, true);
 }
 
 async function loadSamples() {
@@ -239,7 +267,7 @@ async function start() {
       byId("status").textContent = "无法读取样例。也可以导入本地 GLB。";
     }
   } else {
-    byId("status").textContent = "选择两份 GLB，开始对照。";
+    await loadDemo();
   }
 }
 

@@ -15,7 +15,7 @@
   <header>
     <a href="./index.html">‹ 推理可视化</a>
     <h1>DiT 加速的网格对照</h1>
-    <p>同图同种子的 Hunyuan3D 2.1 网格。拖动任意一侧，两件网格同步旋转。滚轮或双指缩放。</p>
+    <p>拖动任意一侧，两件网格同步旋转。滚轮或双指缩放。</p>
   </header>
   <main>
     <section class="comparison" aria-label="网格对照">
@@ -29,15 +29,15 @@
       </div>
       <div class="views">
         <article>
-          <h2>原版 DiT</h2>
+          <h2 id="native-title">原版 DiT</h2>
           <p class="method">原版 50 步去噪</p>
-          <div class="viewport" id="native-view" aria-label="可旋转的原版网格"></div>
+          <div class="viewport" id="native-view" aria-labelledby="native-title"></div>
           <p class="score" id="native-score" hidden></p>
         </article>
         <article>
-          <h2>加速 DiT</h2>
+          <h2 id="ours-title">加速 DiT</h2>
           <p class="method">分段 FBCache 和高 KL 保护删减</p>
-          <div class="viewport" id="ours-view" aria-label="可旋转的加速网格"></div>
+          <div class="viewport" id="ours-view" aria-labelledby="ours-title"></div>
           <p class="score" id="ours-score" hidden></p>
         </article>
       </div>
