@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f5f1">
+  <title>DiT 加速的网格对照</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./dit-normals.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <header>
+    <a href="./index.html">‹ 推理可视化</a>
+    <h1>DiT 加速的网格对照</h1>
+    <p>同图同种子的 Hunyuan3D 2.1 网格。拖动任意一侧，两件网格同步旋转。滚轮或双指缩放。</p>
+  </header>
+  <main>
+    <section class="comparison" aria-label="网格对照">
+      <div class="toolbar">
+        <label id="sample-picker" hidden>样例 <select id="samples"></select></label>
+        <div class="modes" role="group" aria-label="网格着色">
+          <button type="button" data-mode="normal" aria-pressed="true">法线着色</button>
+          <button type="button" data-mode="gray" aria-pressed="false">灰色材质</button>
+        </div>
+        <button type="button" id="reset" disabled>重置视角</button>
+      </div>
+      <div class="views">
+        <article>
+          <h2>原版 DiT</h2>
+          <p class="method">原版 50 步去噪</p>
+          <div class="viewport" id="native-view" aria-label="可旋转的原版网格"></div>
+          <p class="score" id="native-score" hidden></p>
+        </article>
+        <article>
+          <h2>加速 DiT</h2>
+          <p class="method">分段 FBCache 和高 KL 保护删减</p>
+          <div class="viewport" id="ours-view" aria-label="可旋转的加速网格"></div>
+          <p class="score" id="ours-score" hidden></p>
+        </article>
+      </div>
+      <div class="caption">
+        <div class="axes" id="normal-key" aria-label="法线方向颜色">
+          <span><i class="x"></i> X</span><span><i class="y"></i> Y</span><span><i class="z"></i> Z</span>
+        </div>
+        <p id="status" role="status">正在初始化网格查看器…</p>
+      </div>
+    </section>
+    <details id="import-panel" open>
+      <summary>导入本地网格</summary>
+      <div class="uploads">
+        <label>原版 GLB <input id="native-file" type="file" accept=".glb,model/gltf-binary"></label>
+        <label>加速版 GLB <input id="ours-file" type="file" accept=".glb,model/gltf-binary"></label>
+      </div>
+      <p>文件在浏览器内读取。对照时请选用坐标系、尺度和方向一致的两份网格。</p>
+    </details>
+    <p id="attribution" hidden></p>
+    <noscript>请启用 JavaScript 以查看和旋转网格。</noscript>
+  </main>
+  <script type="module" src="./dit-normals.js"></script>
+</body>
+</html>
